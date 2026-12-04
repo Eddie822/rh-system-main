@@ -284,11 +284,29 @@ class GroupRequestTest extends TestCase
         [$supervisor, $first, $second] = $this->team();
         $form = Livewire::actingAs($supervisor, 'web')->test(GroupRequestForm::class)
             ->set('group', 'A')->set('reason', 'Coverage')->set('employees', $this->entries($first, $second));
-        $second->update(['role' => 'supervisor']);
+        $second->update(['role' => 'area_manager']);
         $form->call('save')->assertHasErrors(['employees.1.employee_number']);
         $supervisor->update(['role' => 'worker']);
         $form->call('save')->assertForbidden();
         $this->assertDatabaseCount('requests', 0);
+    }
+
+    public function test_supervisors_can_be_included_as_participants_in_group_requests(): void
+    {
+        [$supervisor, $first] = $this->team();
+        $otherSupervisor = $this->user('supervisor', ['area_id' => $supervisor->area_id, 'employee_number' => 'SUP-900']);
+        $form = Livewire::actingAs($supervisor, 'web')->test(GroupRequestForm::class)
+            ->set('employeeSearch.0', 'SUP-900')
+            ->assertSee('SUP-900')
+            ->call('selectEmployee', 0, 'SUP-900')
+            ->assertSet('employees.0.employee_number', 'SUP-900');
+
+        $this->submit($supervisor, $this->entries($first, $otherSupervisor))
+            ->assertHasNoErrors()
+            ->assertRedirect(route('requests.index'));
+
+        $request = Request::firstOrFail();
+        $this->assertTrue($request->participants->contains($otherSupervisor));
     }
 
     public function test_removing_an_employee_updates_tracking_without_leaving_days(): void
