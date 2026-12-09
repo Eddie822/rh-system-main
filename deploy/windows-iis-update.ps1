@@ -10,6 +10,7 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $PhpExe = Join-Path $PhpDir "php.exe"
 
+$env:PHPRC = $PhpDir
 if ($env:Path -notlike "*$PhpDir*") {
     $env:Path = "$PhpDir;$env:Path"
 }
