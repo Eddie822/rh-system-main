@@ -67,7 +67,8 @@ $ini = $ini -replace '(?m)^\s*post_max_size\s*=.*$', 'post_max_size = 12M'
 $ini = $ini -replace '(?m)^\s*max_execution_time\s*=.*$', 'max_execution_time = 120'
 $ini = $ini -replace '(?m)^\s*;?\s*date\.timezone\s*=.*$', 'date.timezone = America/Mexico_City'
 foreach ($ext in 'bcmath','curl','exif','fileinfo','gd','intl','mbstring','openssl','pdo_mysql','zip') {
-    $ini = $ini -replace "(?m)^\s*;\s*extension=$ext\s*$", "extension=$ext"
+    # \b + .* tolera comentarios al final de la línea (p. ej. ';extension=exif ; Must be after mbstring')
+    $ini = $ini -replace "(?m)^\s*;\s*extension=$ext\b.*$", "extension=$ext"
 }
 $ini = $ini -replace '(?m)^\s*;\s*zend_extension=opcache\s*$', 'zend_extension=opcache'
 Set-Content $PhpIni $ini -Encoding ASCII
@@ -89,7 +90,7 @@ foreach ($m in 'bcmath','curl','exif','fileinfo','gd','intl','mbstring','openssl
 }
 if ($missing.Count -gt 0) {
     Write-Host $phpOutput -ForegroundColor Yellow
-    throw "PHP no pudo cargar: $($missing -join ', '). Falta VC++ Redistributable x64 (https://aka.ms/vs/17/release/vc_redist.x64.exe) o el zip no es PHP 8.4 'Non Thread Safe' x64."
+    throw "PHP no pudo cargar: $($missing -join ', '). Revisa que la línea 'extension=<nombre>' esté activa (sin ;) en $PhpIni, que exista $ExtDir\php_<nombre>.dll, y que esté instalado VC++ Redistributable x64 (https://aka.ms/vs/17/release/vc_redist.x64.exe)."
 }
 Write-Host "Extensiones OK." -ForegroundColor Green
 
